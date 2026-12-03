@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hermes 改造进度</title>
+<style>
+:root{--bg:#0b0e13;--panel:#131821;--line:#222b38;--fg:#e6edf3;--dim:#8b98a9;--ok:#3ddc97;--warn:#ffb454;--bad:#ff6b6b;--acc:#6aa9ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:32px 20px 80px}
+.wrap{max-width:900px;margin:0 auto}
+h1{font-size:26px;margin:0 0 6px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:28px}
+h2{font-size:17px;margin:34px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:500;font-size:12px;letter-spacing:.05em}
+tr:last-child td{border-bottom:none}
+.bar{height:6px;background:#1e2733;border-radius:99px;overflow:hidden;min-width:90px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#3ddc97,#6aa9ff)}
+.pct{font-variant-numeric:tabular-nums;color:var(--dim);font-size:13px;white-space:nowrap}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--dim)}
+.ok{color:var(--ok);border-color:rgba(61,220,151,.35)}
+.warn{color:var(--warn);border-color:rgba(255,180,84,.35)}
+.bad{color:var(--bad);border-color:rgba(255,107,107,.35)}
+.acc{color:var(--acc)}
+ul{margin:8px 0 0;padding-left:20px;color:var(--dim)}
+li{margin:4px 0}
+code{background:#1a2230;padding:1px 6px;border-radius:5px;font-size:13px;color:#a9c7ff}
+.foot{margin-top:40px;color:var(--dim);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Hermes 改造进度</h1>
+  <div class="sub">星期一 / Lunes · 运行于 Ubuntu 24.04 虚拟机 · 更新于 2026-12-03 23:40</div>
+
+  <h2>整体</h2>
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:14px">
+      <div style="font-size:34px;font-weight:600">18%</div>
+      <div style="flex:1">
+        <div class="bar"><i style="width:18%"></i></div>
+        <div style="color:var(--dim);font-size:13px;margin-top:6px">旧平台 10 项能力迁移进度，按"可用且验收通过"计</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>能力进度</h2>
+  <div class="card">
+    <table>
+      <tr><th>能力</th><th>状态</th><th style="width:130px">进度</th><th>备注</th></tr>
+      <tr><td>主动消息</td><td><span class="tag ok">随机调度已上线</span></td>
+        <td><div class="bar"><i style="width:75%"></i></div><span class="pct">75%</span></td>
+        <td>缺投递回执与重试</td></tr>
+      <tr><td>协作通道</td><td><span class="tag ok">可用</span></td>
+        <td><div class="bar"><i style="width:80%"></i></div><span class="pct">80%</span></td>
+        <td>仓库 + 协议 + 闸门 + 签名</td></tr>
+      <tr><td>面板</td><td><span class="tag warn">待验收</span></td>
+        <td><div class="bar"><i style="width:55%"></i></div><span class="pct">55%</span></td>
+        <td>页面已部署，未做登录态走查</td></tr>
+      <tr><td>汉化</td><td><span class="tag warn">进行中</span></td>
+        <td><div class="bar"><i style="width:30%"></i></div><span class="pct">30%</span></td>
+        <td>UI 词表全覆盖，硬编码未改</td></tr>
+      <tr><td>语音</td><td><span class="tag bad">受阻</span></td>
+        <td><div class="bar"><i style="width:10%"></i></div><span class="pct">10%</span></td>
+        <td>缺编译器，silk 解不开</td></tr>
+      <tr><td>记忆体系</td><td><span class="tag bad">未开始</span></td>
+        <td><div class="bar"><i style="width:5%"></i></div><span class="pct">5%</span></td>
+        <td>仅两个文本文件</td></tr>
+      <tr><td>日程</td><td><span class="tag bad">未开始</span></td>
+        <td><div class="bar"><i style="width:5%"></i></div><span class="pct">5%</span></td>
+        <td>24 条旧日程待评估</td></tr>
+      <tr><td>对话检索</td><td><span class="tag bad">未开始</span></td>
+        <td><div class="bar"><i style="width:2%"></i></div><span class="pct">0%</span></td>
+        <td>461 个旧会话无索引</td></tr>
+      <tr><td>来源摘要</td><td><span class="tag bad">未开始</span></td>
+        <td><div class="bar"><i style="width:2%"></i></div><span class="pct">0%</span></td>
+        <td>—</td></tr>
+      <tr><td>邮箱</td><td><span class="tag bad">等凭据</span></td>
+        <td><div class="bar"><i style="width:2%"></i></div><span class="pct">0%</span></td>
+        <td>Gmail OAuth 未授权</td></tr>
+    </table>
+  </div>
+
+  <h2>本批任务（按顺序，做完一项接下一项）</h2>
+  <div class="card">
+    <table>
+      <tr><th style="width:44px">序</th><th style="width:70px">编号</th><th>任务</th><th style="width:110px">状态</th></tr>
+      <tr><td>0</td><td><code>0013</code></td><td>安全网：蓝绿切换 + 独立看门狗</td><td><span class="tag acc">待开工</span></td></tr>
+      <tr><td>1</td><td><code>0004</code></td><td>全平台汉化（说人话，不直译）</td><td><span class="tag warn">进行中</span></td></tr>
+      <tr><td>2</td><td><code>0005</code></td><td>记忆体系：冷层 + 夜间整理 + 检索</td><td><span class="tag">排队</span></td></tr>
+      <tr><td>3</td><td><code>0007</code></td><td>旧日程迁移（24 条，逐条审批）</td><td><span class="tag">排队</span></td></tr>
+      <tr><td>4</td><td><code>0010</code></td><td>面板补全（登录态闭环）</td><td><span class="tag">排队</span></td></tr>
+      <tr><td>5</td><td><code>0011</code></td><td>主动消息补全（回执/重试/天气源）</td><td><span class="tag">排队</span></td></tr>
+      <tr><td>6</td><td><code>0012</code></td><td>语音链路（旧语音导入 + 兜底）</td><td><span class="tag">排队</span></td></tr>
+    </table>
+  </div>
+
+  <h2>已经跑起来的</h2>
+  <div class="card">
+    <ul>
+      <li>主动消息：每天 09:00–22:30 随机 2 个时段，日上限 2 条，间隔 ≥3 小时，你说话后 20 分钟内不打扰</li>
+      <li>Codex 协作：私有仓库当信箱，每 10 分钟轮询，只有「卡住」或「待验收」才唤醒，平时零成本</li>
+      <li>健康数据：WHOOP 每日拉取，主动消息的内容来源</li>
+      <li>提交签名：我这边所有提交带 GPG 签名，验收文件被冒充可查</li>
+    </ul>
+  </div>
+
+  <h2>卡住的</h2>
+  <div class="card">
+    <ul>
+      <li><b>网关重启</b> — 面板与对话工具要重启后才在当前会话生效（我不能从内部重启自己）</li>
+      <li><b>Gmail 凭据</b> — 需要 Google Cloud OAuth 客户端，其余全部就绪</li>
+      <li><b>silk 解码</b> — 这台机器没有 gcc/make 也没有 sudo，语音只能靠微信自带转写</li>
+    </ul>
+  </div>
+
+  <div class="foot">由 Hermes 自动生成 · 数据来自运行中的实例</div>
+</div>
+</body>
+</html>
