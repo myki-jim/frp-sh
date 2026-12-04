@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蛋黄 · 健康档案</title>
+<style>
+:root{--bg:#0c0f14;--card:#141a23;--line:#232c3a;--fg:#e8eef7;--dim:#8b98ab;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--acc:#7cb2ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:28px 16px 64px}
+.wrap{max-width:820px;margin:0 auto}
+h1{font-size:24px;margin:0 0 4px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:22px}
+h2{font-size:16px;margin:30px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kv{background:#0f1520;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.kv .k{color:var(--dim);font-size:12px}
+.kv .v{font-size:17px;margin-top:2px;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:500;font-size:12px}
+tr:last-child td{border-bottom:none}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line)}
+.ok{color:var(--ok);border-color:rgba(74,222,128,.35)}
+.warn{color:var(--warn);border-color:rgba(251,191,36,.35)}
+.bad{color:var(--bad);border-color:rgba(248,113,113,.35)}
+.dim{color:var(--dim)}
+ul{margin:6px 0 0;padding-left:20px}
+li{margin:5px 0}
+.chart{width:100%;height:auto}
+.foot{color:var(--dim);font-size:12px;text-align:center;margin-top:34px}
+code{background:#1a2230;padding:1px 6px;border-radius:5px;font-size:13px;color:#a9c7ff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>蛋黄 · 健康档案</h1>
+  <div class="sub">母猫 · 约 1 岁 · 弃养后捡回，幼年期营养不良 · 慢性肾病监测中 · 页面更新于 2026-12-04</div>
+
+  <h2>基本信息</h2>
+  <div class="card">
+    <div class="grid">
+      <div class="kv"><div class="k">名字</div><div class="v">蛋黄</div></div>
+      <div class="kv"><div class="k">性别</div><div class="v">母</div></div>
+      <div class="kv"><div class="k">年龄</div><div class="v">约 1 岁</div></div>
+      <div class="kv"><div class="k">当前体重</div><div class="v">2.25 kg</div></div>
+      <div class="kv"><div class="k">捡回时体重</div><div class="v">1.4 kg</div></div>
+      <div class="kv"><div class="k">毛色</div><div class="v">灰白 · 背有黑斑</div></div>
+    </div>
+    <p class="dim" style="margin:12px 0 0;font-size:13px">捡回时严重营养不良；已知慢性肾病（SDMA 曾阳性），按早期干预管理。</p>
+  </div>
+
+  <h2>体重曲线</h2>
+  <div class="card">
+    <svg class="chart" viewBox="0 0 640 220" role="img" aria-label="体重曲线">
+      <line x1="54" y1="180" x2="620" y2="180" stroke="#232c3a"/>
+      <line x1="54" y1="20" x2="54" y2="180" stroke="#232c3a"/>
+      <text x="46" y="184" fill="#8b98ab" font-size="11" text-anchor="end">0</text>
+      <text x="46" y="124" fill="#8b98ab" font-size="11" text-anchor="end">1.5</text>
+      <text x="46" y="64" fill="#8b98ab" font-size="11" text-anchor="end">3.0</text>
+      <polyline points="90,124 200,117 310,96 420,92 530,88"
+        fill="none" stroke="#7cb2ff" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="90" cy="124" r="4" fill="#7cb2ff"/><text x="90" y="200" fill="#8b98ab" font-size="11" text-anchor="middle">捡回</text>
+      <circle cx="200" cy="117" r="4" fill="#7cb2ff"/><text x="200" y="200" fill="#8b98ab" font-size="11" text-anchor="middle">首诊</text>
+      <circle cx="310" cy="96" r="4" fill="#7cb2ff"/><text x="310" y="200" fill="#8b98ab" font-size="11" text-anchor="middle">2.1kg</text>
+      <circle cx="420" cy="92" r="4" fill="#7cb2ff"/><text x="420" y="200" fill="#8b98ab" font-size="11" text-anchor="middle">2.2–2.3</text>
+      <circle cx="530" cy="88" r="5" fill="#4ade80"/><text x="530" y="200" fill="#8b98ab" font-size="11" text-anchor="middle">12-04</text>
+      <text x="330" y="36" fill="#e8eef7" font-size="12">持续上升，未出现体重下降</text>
+    </svg>
+    <table>
+      <tr><th>阶段</th><th>体重</th><th>备注</th></tr>
+      <tr><td>捡回时</td><td>1.4 kg</td><td>营养不良</td></tr>
+      <tr><td>第一次去宠物医院</td><td>1.6x kg</td><td>日期待补</td></tr>
+      <tr><td>第 2 次</td><td>2.1 kg</td><td>日期待补</td></tr>
+      <tr><td>近期</td><td>2.2–2.3 kg</td><td>家用量秤误差 ±0.3 kg</td></tr>
+      <tr><td>2026-12-04</td><td><b>2.25 kg</b></td><td>抱猫 88.15 − 自重 85.9</td></tr>
+    </table>
+  </div>
+
+  <h2>SDMA（肾病早期指标）</h2>
+  <div class="card">
+    <div class="grid">
+      <div class="kv"><div class="k">最新结果</div><div class="v">17.6 <span class="dim" style="font-size:12px">µg/dL</span></div></div>
+      <div class="kv"><div class="k">结论</div><div class="v"><span class="tag warn">疑似</span></div></div>
+      <div class="kv"><div class="k">上次结果</div><div class="v">32.7 <span class="dim" style="font-size:12px">µg/dL</span></div></div>
+      <div class="kv"><div class="k">变化</div><div class="v" style="color:var(--ok)">−15.1（−46.2%）</div></div>
+    </div>
+    <table style="margin-top:12px">
+      <tr><th>日期</th><th>SDMA</th><th>判定</th><th>机构</th></tr>
+      <tr><td class="dim">待补</td><td>32.7 µg/dL</td><td><span class="tag bad">阳性</span></td><td class="dim">—</td></tr>
+      <tr><td>2026-11-22</td><td><b>17.6 µg/dL</b></td><td><span class="tag warn">疑似</span></td><td>泽康宠物医院</td></tr>
+    </table>
+    <p class="dim" style="font-size:13px;margin:10px 0 0">参考：≤14.0 阴性 · 14.0–19.9 疑似 · ≥19.9 阳性（血浆样本）。报告上另一个 32.7 是上一次的结果。</p>
+  </div>
+
+  <h2>待办</h2>
+  <div class="card">
+    <ul>
+      <li><b>复查</b>（2026-12 上旬前后）：SDMA + 肌酐 CREA + 尿素氮 BUN + 尿比重 USG + 血压</li>
+      <li><b>每周称重</b>：固定条件（同一时间、空腹、同一秤），记录趋势</li>
+      <li><b>驱虫与疫苗</b>：按幼猫流程补齐，记录批次与日期</li>
+      <li><b>饮食</b>：湿粮为主、增加饮水点；磷控制需兽医按结果定，不自行换处方粮</li>
+      <li><b>禁用</b>：人用止痛药（布洛芬/对乙酰氨基酚）、氨基糖苷类抗生素、高盐零食</li>
+    </ul>
+  </div>
+
+  <h2>时间线</h2>
+  <div class="card">
+    <table>
+      <tr><th>日期</th><th>事件</th></tr>
+      <tr><td class="dim">—</td><td>捡回，1.4 kg，营养不良</td></tr>
+      <tr><td class="dim">—</td><td>首次就诊，体重 1.6x kg</td></tr>
+      <tr><td class="dim">—</td><td>SDMA 32.7 µg/dL（阳性）</td></tr>
+      <tr><td>2026-09-29</td><td>宠物医院就诊，医嘱一周后复查（未复）</td></tr>
+      <tr><td>2026-10-14</td><td>喂过驱虫药，仅半剂</td></tr>
+      <tr><td>2026-11-22</td><td>SDMA 17.6 µg/dL（疑似）· 泽康宠物医院</td></tr>
+      <tr><td>2026-12-04</td><td>体重 2.25 kg</td></tr>
+    </table>
+  </div>
+
+  <div class="foot">数据由 Jimmy 口述与化验单录入 · 仅供记录，不替代兽医诊断</div>
+</div>
+</body>
+</html>
