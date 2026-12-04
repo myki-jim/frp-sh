@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boeing 787 · Apron</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0b0f14}
+  canvas{display:block}
+  #hud{position:fixed;left:24px;bottom:20px;color:#c7d3e3;font:12px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;
+       letter-spacing:.08em;opacity:.55;pointer-events:none;text-transform:uppercase}
+  #hud b{color:#8fb6e8;font-weight:500}
+  #vignette{position:fixed;inset:0;pointer-events:none;
+       background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 45%,rgba(0,0,0,.55) 100%)}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="vignette"></div>
+<div id="hud">
+  <div><b>BOEING 787-9</b> · APRON 04</div>
+  <div>拖拽旋转 · 滚轮缩放</div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ---------------------------------------------------------------- 全局 */
+const state = {
+  scene: null, camera: null, renderer: null, controls: null,
+  clock: new THREE.Clock(), t: 0,
+  fans: [], apronLights: [], clouds: [], vehicles: [],
+  cameraBase: new THREE.Vector3(), floatAmp: 0.35
+};
+const MAT = {};
+const GEO = {};
+
+/* ---------------------------------------------------------------- 场景 */
+function createScene() {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x22303f);
+  scene.fog = new THREE.Fog(0x22303f, 260, 1000);
+
+  const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 2000);
+  camera.position.set(40, 12, 54);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.38;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  document.body.appendChild(renderer.domElement);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.06).texture;
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 5, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.05;
+  controls.maxPolarAngle = Math.PI * 0.495;
+  controls.minDistance = 22;
+  controls.maxDistance = 190;
+  controls.autoRotate = false;
+
+  state.scene = scene; state.camera = camera; state.renderer = renderer; state.controls = controls;
+  state.cameraBase.copy(camera.position);
+  return scene;
+}
+
+/* ---------------------------------------------------------------- 材质 */
+function createMaterials() {
+  MAT.fuselage = new THREE.MeshStandardMaterial({ color: 0xf2f4f7, metalness: 0.28, roughness: 0.34 });
+  MAT.fuselageBelly = new THREE.MeshStandardMaterial({ color: 0xd8dee7, metalness: 0.35, roughness: 0.42 });
+  MAT.glass = new THREE.MeshStandardMaterial({
+    color: 0x10161f, metalness: 0.95, roughness: 0.08,
+    envMapIntensity: 1.6, transparent: true, opacity: 0.92
+  });
+  MAT.wing = new THREE.MeshStandardMaterial({ color: 0xe8ecf2, metalness: 0.55, roughness: 0.38 });
+  MAT.metal = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, metalness: 1.0, roughness: 0.22 });
+  MAT.darkMetal = new THREE.MeshStandardMaterial({ color: 0x2a3038, metalness: 0.9, roughness: 0.35 });
+  MAT.accent = new THREE.MeshStandardMaterial({ color: 0x1b4f8a, metalness: 0.6, roughness: 0.4 });
+  MAT.rubber = new THREE.MeshStandardMaterial({ color: 0x14181d, metalness: 0.1, roughness: 0.9 });
+  MAT.asphalt = new THREE.MeshStandardMaterial({ color: 0x2b3138, metalness: 0.08, roughness: 0.88 });
+  MAT.marking = new THREE.MeshStandardMaterial({ color: 0xd9dee6, metalness: 0.0, roughness: 0.8 });
+  MAT.yellow = new THREE.MeshStandardMaterial({ color: 0xd8a521, metalness: 0.0, roughness: 0.85 });
+  MAT.concrete = new THREE.MeshStandardMaterial({ color: 0x4a535f, metalness: 0.1, roughness: 0.82 });
+  MAT.glassBuilding = new THREE.MeshStandardMaterial({
+    color: 0x2b3d52, metalness: 0.85, roughness: 0.15, envMapIntensity: 1.4
+  });
+}
+
+/* ---------------------------------------------------------------- 灯光 */
+function createLights() {
+  const scene = state.scene;
+
+  scene.add(new THREE.HemisphereLight(0xcfe2f7, 0x333b44, 1.25));
+  scene.add(new THREE.AmbientLight(0x556677, 0.55));
+
+  const sun = new THREE.DirectionalLight(0xfff4e3, 3.25);
+  sun.position.set(68, 74, 46);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 260;
+  const s = 90;
+  Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s });
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.028;
+  scene.add(sun);
+
+  const fill = new THREE.DirectionalLight(0x88aaff, 0.5);
+  fill.position.set(-52, 30, -44);
+  scene.add(fill);
+
+  const rim = new THREE.PointLight(0x9fd0ff, 90, 130, 2);
+  rim.position.set(-26, 12, -34);
+  scene.add(rim);
+}
+
+/* ---------------------------------------------------------------- 机身 */
+function latheProfile(points, segments = 48) {
+  return new THREE.LatheGeometry(points.map(p => new THREE.Vector2(p[0], p[1])), segments);
+}
+
+function createFuselage() {
+  const g = new THREE.Group();
+  const R = 2.85, L = 34;
+
+  // 主筒体（沿 Z 轴）
+  const tube = new THREE.CylinderGeometry(R, R, L, 40, 1, true);
+  tube.rotateX(Math.PI / 2);
+  const body = new THREE.Mesh(tube, MAT.fuselage);
+  body.castShadow = body.receiveShadow = true;
+  g.add(body);
+
+  // 机头：旋转体收口
+  const noseProfile = [
+    [0.00, 0], [0.85, 0.35], [1.55, 0.95], [2.15, 1.75], [2.60, 2.55],
+    [2.82, 3.30], [2.85, 4.00], [2.85, 4.35]
+  ];
+  const nose = new THREE.Mesh(latheProfile(noseProfile, 40), MAT.fuselage);
+  nose.rotation.x = -Math.PI / 2;
+  nose.position.z = L / 2;
+  nose.castShadow = nose.receiveShadow = true;
+  g.add(nose);
+
+  // 尾锥
+  const tailProfile = [
+    [2.85, 0], [2.80, 1.4], [2.55, 2.9], [2.05, 4.3], [1.35, 5.4], [0.55, 6.2], [0.0, 6.6]
+  ];
+  const tail = new THREE.Mesh(latheProfile(tailProfile, 40), MAT.fuselage);
+  tail.rotation.x = Math.PI / 2;
+  tail.position.z = -L / 2;
+  tail.castShadow = tail.receiveShadow = true;
+  g.add(tail);
+
+  // 腹部浅色
+  const belly = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.001, R * 1.001, L * 0.94, 40, 1, true, Math.PI * 0.62, Math.PI * 0.76), MAT.fuselageBelly);
+  belly.rotation.x = Math.PI / 2;
+  belly.position.y = -0.02;
+  g.add(belly);
+
+  // 舷窗（InstancedMesh，复用几何）
+  GEO.window = new THREE.BoxGeometry(0.26, 0.42, 0.08);
+  const winCount = 2 * 22;
+  const cabinMat = new THREE.MeshStandardMaterial({ color: 0x2a2c2e, emissive: 0xffd9a0, emissiveIntensity: 0.55, metalness: 0.6, roughness: 0.25 });
+  const win = new THREE.InstancedMesh(GEO.window, cabinMat, winCount);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  let i = 0;
+  for (let side = -1; side <= 1; side += 2) {
+    for (let n = 0; n < 22; n++) {
+      const z = -12.8 + n * 1.30;
+      e.set(0, Math.PI / 2, 0);
+      q.setFromEuler(e);
+      m.compose(new THREE.Vector3(side * (R - 0.01), 0.78, z), q, new THREE.Vector3(1, 1, 1));
+      win.setMatrixAt(i++, m);
+    }
+  }
+  win.instanceMatrix.needsUpdate = true;
+  g.add(win);
+
+  // 驾驶舱风挡（深色包覆）
+  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(2.5, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.46), MAT.glass);
+  cockpit.scale.set(1.02, 0.72, 1.5);
+  cockpit.position.set(0, 1.35, L / 2 + 1.15);
+  cockpit.rotation.x = -0.18;
+  g.add(cockpit);
+
+  // 舱门
+  const doorGeo = new THREE.BoxGeometry(0.06, 1.5, 0.9);
+  [-1, 1].forEach(side => {
+    [-9.5, -2.5, 5.5, 12.5].forEach(z => {
+      const d = new THREE.Mesh(doorGeo, MAT.fuselageBelly);
+      d.position.set(side * (R * 0.995), 0.15, z);
+      d.rotation.y = side > 0 ? -0.02 : 0.02;
+      g.add(d);
+    });
+  });
+
+  // 腰线
+  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.004, R * 1.004, L * 0.9, 40, 1, true, Math.PI * 1.18, Math.PI * 0.1), MAT.accent);
+  stripe.rotation.x = Math.PI / 2;
+  stripe.position.y = -0.55;
+  g.add(stripe);
+
+  return g;
+}
+
+/* ---------------------------------------------------------------- 机翼 */
+/* 四点平面板：给 4 个平面点 + 厚度，生成实体 */
+function plate(p, thick, mat) {
+  const t = thick / 2;
+  const [a, b, c, d] = p;                    // 逆时针：根前缘、根后缘、尖后缘、尖前缘
+  const verts = [];
+  const push = (v) => verts.push(v[0], v[1], v[2]);
+  // 顶面
+  push([a[0], t, a[1]]); push([b[0], t, b[1]]); push([c[0], t, c[1]]);
+  push([a[0], t, a[1]]); push([c[0], t, c[1]]); push([d[0], t, d[1]]);
+  // 底面
+  push([a[0], -t, a[1]]); push([c[0], -t, c[1]]); push([b[0], -t, b[1]]);
+  push([a[0], -t, a[1]]); push([d[0], -t, d[1]]); push([c[0], -t, c[1]]);
+  // 四周
+  const edge = (u, v) => {
+    push([u[0], t, u[1]]); push([v[0], t, v[1]]); push([v[0], -t, v[1]]);
+    push([u[0], t, u[1]]); push([v[0], -t, v[1]]); push([u[0], -t, u[1]]);
+  };
+  edge(a, b); edge(b, c); edge(c, d); edge(d, a);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+
+function createWings() {
+  const g = new THREE.Group();
+  const rootY = -0.85, dihedral = 2.2;
+
+  for (const side of [1, -1]) {
+    // 平面坐标：x 向外，z 向前；根弦 9.5，尖弦 2.6，后掠 27m
+    const wing = plate([
+      [side * 2.2, 4.6],          // 根前缘
+      [side * 2.2, -4.9],         // 根后缘
+      [side * 30.5, -7.6],        // 尖后缘
+      [side * 30.5, -5.0]         // 尖前缘
+    ], 0.62, MAT.wing);
+    wing.position.y = rootY;
+    wing.rotation.z = -side * Math.atan2(dihedral, 28);
+    g.add(wing);
+
+    // 787 斜削翼尖
+    const tip = plate([
+      [side * 30.4, -5.0], [side * 30.4, -7.6], [side * 32.4, -7.2], [side * 32.4, -5.6]
+    ], 0.34, MAT.wing);
+    tip.position.y = rootY + dihedral;
+    g.add(tip);
+
+    // 翼根整流罩
+    const fair = new THREE.Mesh(new THREE.CapsuleGeometry(0.75, 5.2, 6, 12), MAT.fuselageBelly);
+    fair.rotation.x = Math.PI / 2;
+    fair.position.set(side * 3.1, rootY - 0.35, -0.2);
+    fair.castShadow = true;
+    g.add(fair);
+  }
+  return g;
+}
+
+/* ---------------------------------------------------------------- 发动机 */
+function createEngine(side) {
+  const g = new THREE.Group();
+
+  const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 1.72, 6.2, 32, 1, true), MAT.metal);
+  nacelle.rotation.x = Math.PI / 2;
+  nacelle.castShadow = true;
+  g.add(nacelle);
+
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.18, 12, 32), MAT.metal);
+  lip.position.z = 3.1;
+  g.add(lip);
+
+  const cowl = new THREE.Mesh(new THREE.CylinderGeometry(1.52, 1.2, 1.9, 32, 1, true), MAT.darkMetal);
+  cowl.rotation.x = Math.PI / 2;
+  cowl.position.z = -3.7;
+  g.add(cowl);
+
+  // 风扇
+  const fanGroup = new THREE.Group();
+  const hub = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.95, 20), MAT.metal);
+  hub.rotation.x = -Math.PI / 2;
+  hub.position.z = 0.35;
+  fanGroup.add(hub);
+
+  const bladeGeo = new THREE.BoxGeometry(0.11, 1.55, 0.55);
+  const blades = new THREE.InstancedMesh(bladeGeo, MAT.darkMetal, 18);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    e.set(0, 0, a);
+    q.setFromEuler(e);
+    m.compose(new THREE.Vector3(Math.cos(a) * 1.12, Math.sin(a) * 1.12, 0.1), q, new THREE.Vector3(1, 1, 1));
+    blades.setMatrixAt(i, m);
+  }
+  blades.instanceMatrix.needsUpdate = true;
+  fanGroup.add(blades);
+  fanGroup.position.z = 2.65;
+  g.add(fanGroup);
+  state.fans.push(fanGroup);
+
+  // 挂架
+  const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.5, 3.4), MAT.wing);
+  pylon.position.set(0, 1.35, -0.4);
+  pylon.castShadow = true;
+  g.add(pylon);
+
+  g.position.set(side * 12.6, -1.55, 3.0);
+  return g;
+}
+
+/* ---------------------------------------------------------------- 尾翼 */
+function createTail() {
+  const g = new THREE.Group();
+  const finShape = (() => {
+    // 立面（x 为厚度方向）：用自定义顶点构建梯形
+    const zRootF = -15.2, zRootB = -21.0, zTipF = -17.4, zTipB = -20.6;
+    const hRoot = 1.6, hTip = 9.6, t = 0.24;
+    const P = [
+      [0, hRoot, zRootF], [0, hRoot, zRootB], [0, hTip, zTipB], [0, hTip, zTipF]
+    ];
+    const verts = [];
+    const push = (v) => verts.push(v[0], v[1], v[2]);
+    const off = (v, dx) => [v[0] + dx, v[1], v[2]];
+    const A = off(P[0], t), B = off(P[1], t), C = off(P[2], t), D = off(P[3], t);
+    const A2 = off(P[0], -t), B2 = off(P[1], -t), C2 = off(P[2], -t), D2 = off(P[3], -t);
+    push(A); push(B); push(C); push(A); push(C); push(D);          // +x 面
+    push(A2); push(C2); push(B2); push(A2); push(D2); push(C2);    // -x 面
+    const quad = (u, v, w, x) => { push(u); push(v); push(w); push(u); push(w); push(x); };
+    quad(A, D, D2, A2); quad(D, C, C2, D2); quad(C, B, B2, C2); quad(B, A, A2, B2);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, MAT.wing);
+    m.castShadow = m.receiveShadow = true;
+    return m;
+  })();
+  g.add(finShape);
+
+  // 水平尾翼
+  for (const side of [1, -1]) {
+    const stab = plate([
+      [side * 0.4, -15.6], [side * 0.4, -19.8], [side * 9.4, -20.6], [side * 9.4, -18.4]
+    ], 0.4, MAT.wing);
+    stab.position.y = 1.5;
+    g.add(stab);
+  }
+
+  // 尾翼涂装块
+  const logo = new THREE.Mesh(new THREE.CircleGeometry(1.5, 24), MAT.accent);
+  logo.rotation.y = Math.PI / 2;
+  logo.position.set(0.27, 5.6, -18.6);
+  g.add(logo);
+  return g;
+}
+
+/* ---------------------------------------------------------------- 起落架 */
+function createGear() {
+  const g = new THREE.Group();
+  const strutGeo = new THREE.CylinderGeometry(0.17, 0.17, 2.5, 12);
+  const wheelGeo = new THREE.CylinderGeometry(0.72, 0.72, 0.42, 20);
+  wheelGeo.rotateZ(Math.PI / 2);
+
+  function leg(x, z, len = 2.5) {
+    const legG = new THREE.Group();
+    const strut = new THREE.Mesh(strutGeo, MAT.metal);
+    strut.scale.y = len / 2.5;
+    strut.position.y = -len / 2;
+    legG.add(strut);
+    [-0.52, 0.52].forEach(dx => {
+      const w = new THREE.Mesh(wheelGeo, MAT.rubber);
+      w.position.set(dx, -len, 0);
+      w.castShadow = true;
+      legG.add(w);
+    });
+    legG.position.set(x, -1.6, z);
+    return legG;
+  }
+
+  g.add(leg(0, 13.4, 2.28));             // 前起落架
+  g.add(leg(4.6, -2.2, 2.28));           // 主起落架
+  g.add(leg(-4.6, -2.2, 2.28));
+  return g;
+}
+
+/* ---------------------------------------------------------------- 飞机组装 */
+function createAirplane() {
+  const plane = new THREE.Group();
+  plane.add(createFuselage());
+  plane.add(createWings());
+  plane.add(createEngine(1));
+  plane.add(createEngine(-1));
+  plane.add(createTail());
+  plane.add(createGear());
+  plane.position.y = 4.6;
+  plane.rotation.y = -0.32;
+  state.plane = plane;
+  state.scene.add(plane);
+  return plane;
+}
+
+/* ---------------------------------------------------------------- 地面 */
+function createAirportGround() {
+  const g = new THREE.Group();
+
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), MAT.asphalt);
+  apron.rotation.x = -Math.PI / 2;
+  apron.receiveShadow = true;
+  g.add(apron);
+
+  // 停机位框线
+  const lineMat = MAT.marking;
+  function line(w, d, x, z, mat = lineMat, rotY = 0) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), mat);
+    m.position.set(x, 0.03, z);
+    m.rotation.y = rotY;
+    m.receiveShadow = true;
+    g.add(m);
+  }
+
+  // 中央滑行道
+  for (let i = -3; i <= 3; i++) line(0.5, 160, i * 3.2, 0, MAT.yellow);
+
+  // 停机位 T 字标
+  line(64, 0.7, 0, 26);
+  line(0.7, 18, -32, 17);
+  line(0.7, 18, 32, 17);
+  line(48, 0.7, 0, -30);
+
+  // 引道线（虚线）
+  for (let i = 0; i < 14; i++) line(2.4, 1.1, -1.6, -56 + i * 6.4, MAT.marking);
+
+  // 轮胎压痕
+  for (let i = 0; i < 6; i++) {
+    line(1.1, 12, -40 + i * 16, 44, MAT.concrete);
+  }
+
+  // 滑行道灯
+  const lightGeo = new THREE.SphereGeometry(0.22, 8, 8);
+  const lightMat = new THREE.MeshStandardMaterial({ color: 0x7fb4ff, emissive: 0x4a9dff, emissiveIntensity: 3 });
+  const amberMat = new THREE.MeshStandardMaterial({ color: 0xffc35a, emissive: 0xff9f1a, emissiveIntensity: 3 });
+  for (let i = 0; i < 26; i++) {
+    const l = new THREE.Mesh(lightGeo, i % 5 === 0 ? amberMat : lightMat);
+    l.position.set(i % 2 ? 42 : -42, 0.3, -76 + i * 6);
+    g.add(l);
+    state.apronLights.push(l);
+  }
+
+  // 高杆灯
+  for (let i = 0; i < 4; i++) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 16, 8), MAT.metal);
+    const px = i < 2 ? -60 : 60, pz = i % 2 ? -50 : 30;
+    pole.position.set(px, 8, pz);
+    g.add(pole);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfff0c0, emissive: 0xffe08a, emissiveIntensity: 4 }));
+    head.position.set(px, 16.2, pz);
+    g.add(head);
+    state.apronLights.push(head);
+    const pl = new THREE.PointLight(0xffdda0, 120, 90, 2);
+    pl.position.set(px, 15.6, pz);
+    g.add(pl);
+  }
+
+  state.scene.add(g);
+  return g;
+}
+
+/* ---------------------------------------------------------------- 环境 */
+function createEnvironment() {
+  const g = new THREE.Group();
+
+  // 航站楼
+  const terminal = new THREE.Group();
+  const hall = new THREE.Mesh(new THREE.BoxGeometry(120, 13, 34), MAT.concrete);
+  hall.position.set(-6, 6.5, -96);
+  hall.castShadow = hall.receiveShadow = true;
+  terminal.add(hall);
+
+  const glassBand = new THREE.Mesh(new THREE.BoxGeometry(118, 5.4, 0.6), MAT.glassBuilding);
+  glassBand.position.set(-6, 8.2, -79.2);
+  terminal.add(glassBand);
+
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(126, 0.7, 38), MAT.metal);
+  roof.position.set(-6, 13.4, -96);
+  terminal.add(roof);
+
+  // 登机廊桥
+  for (let i = -1; i <= 1; i++) {
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 16), MAT.fuselageBelly);
+    bridge.position.set(i * 26, 4.2, -72);
+    bridge.castShadow = true;
+    terminal.add(bridge);
+  }
+  g.add(terminal);
+
+  // 塔台
+  const tower = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.2, 26, 12), MAT.concrete);
+  base.position.y = 13;
+  const cab = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 3.6, 4.2, 12), MAT.glassBuilding);
+  cab.position.y = 27;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 4.8, 0.5, 12), MAT.metal);
+  cap.position.y = 29.4;
+  tower.add(base, cab, cap);
+  tower.position.set(78, 0, -108);
+  g.add(tower);
+
+  // 远处机库
+  for (let i = 0; i < 3; i++) {
+    const hangar = new THREE.Mesh(new THREE.BoxGeometry(26, 11, 20), MAT.concrete);
+    hangar.position.set(-92 + i * 30, 5.5, -134);
+    hangar.castShadow = true;
+    g.add(hangar);
+  }
+
+  // 服务车辆
+  function vehicle(x, z, rot, color = 0xd7dde6, tall = false) {
+    const v = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(3.4, tall ? 2.4 : 1.5, 1.7), new THREE.MeshStandardMaterial({ color, metalness: 0.3, roughness: 0.6 }));
+    body.position.y = tall ? 1.35 : 0.95;
+    body.castShadow = true;
+    v.add(body);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.1, 1.6), new THREE.MeshStandardMaterial({ color: 0x2b3542, metalness: 0.5, roughness: 0.3 }));
+    cab.position.set(1.15, tall ? 2.1 : 1.5, 0);
+    v.add(cab);
+    const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.3, 12);
+    wheelGeo.rotateX(Math.PI / 2);
+    [[-1.2, -0.85], [1.2, -0.85], [-1.2, 0.85], [1.2, 0.85]].forEach(([wx, wz]) => {
+      const w = new THREE.Mesh(wheelGeo, MAT.rubber);
+      w.position.set(wx, 0.42, wz);
+      v.add(w);
+    });
+    v.position.set(x, 0, z);
+    v.rotation.y = rot;
+    state.vehicles.push(v);
+    return v;
+  }
+
+  g.add(vehicle(18, 20, 0.5));
+  g.add(vehicle(23, 24, 1.1, 0xc8ccd4));
+  g.add(vehicle(-20, 18, -0.7, 0xbfc6d0, true));
+  g.add(vehicle(6, 28, 0.2, 0xd0d5dd));
+
+  // 行李车列
+  const cartGeo = new THREE.BoxGeometry(2.2, 1.1, 1.3);
+  for (let i = 0; i < 4; i++) {
+    const c = new THREE.Mesh(cartGeo, new THREE.MeshStandardMaterial({ color: 0x8f99a6, metalness: 0.4, roughness: 0.6 }));
+    c.position.set(-30 + i * 2.8, 0.75, 34);
+    c.castShadow = true;
+    g.add(c);
+  }
+
+  // 锥桶
+  const coneGeo = new THREE.ConeGeometry(0.22, 0.7, 8);
+  const coneMat = new THREE.MeshStandardMaterial({ color: 0xff6a1a, roughness: 0.7 });
+  for (let i = 0; i < 10; i++) {
+    const c = new THREE.Mesh(coneGeo, coneMat);
+    c.position.set(-14 + i * 3.4, 0.35, 16);
+    c.castShadow = true;
+    g.add(c);
+  }
+
+  // 云层（程序化）
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0x2a3648, transparent: true, opacity: 0.55, roughness: 1 });
+  for (let i = 0; i < 14; i++) {
+    const cloud = new THREE.Group();
+    const n = 4 + (i % 3);
+    for (let k = 0; k < n; k++) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(6 + Math.random() * 5, 10, 8), cloudMat);
+      puff.position.set(k * 7 - n * 3, Math.random() * 2.5, Math.random() * 4);
+      puff.scale.y = 0.45;
+      cloud.add(puff);
+    }
+    cloud.position.set(-200 + Math.random() * 400, 62 + Math.random() * 26, -260 + Math.random() * 200);
+    state.clouds.push(cloud);
+    g.add(cloud);
+  }
+
+  state.scene.add(g);
+  return g;
+}
+
+/* ---------------------------------------------------------------- 动画 */
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = state.clock.getDelta();
+  state.t += dt;
+
+  // 风扇
+  state.fans.forEach((f, i) => { f.rotation.z += (i ? -1 : 1) * dt * 1.9; });
+
+  // 灯光呼吸
+  state.apronLights.forEach((l, i) => {
+    const k = 0.55 + 0.45 * Math.sin(state.t * 1.6 + i * 0.7);
+    if (l.material.emissiveIntensity !== undefined) l.material.emissiveIntensity = 1.4 + k * 2.6;
+  });
+
+  // 云漂移
+  state.clouds.forEach((c, i) => {
+    c.position.x += dt * (0.55 + i * 0.05);
+    if (c.position.x > 240) c.position.x = -240;
+  });
+
+  // 相机漂浮
+  const f = state.floatAmp;
+  state.camera.position.x += Math.sin(state.t * 0.21) * 0.0016 * f;
+  state.camera.position.y += Math.cos(state.t * 0.17) * 0.0013 * f;
+
+  state.controls.update();
+  state.renderer.render(state.scene, state.camera);
+}
+
+/* ---------------------------------------------------------------- 自适应 */
+function onResize() {
+  const { camera, renderer } = state;
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+}
+
+/* ---------------------------------------------------------------- 截图辅助 */
+window.__shot = (theta, phi, radius, ty = 5) => {
+  const { camera, controls } = state;
+  controls.target.set(0, ty, 0);
+  camera.position.set(
+    Math.sin(theta) * Math.cos(phi) * radius,
+    Math.sin(phi) * radius + ty,
+    Math.cos(theta) * Math.cos(phi) * radius
+  );
+  controls.update();
+};
+window.__shotT = (theta, phi, radius, tx, ty, tz) => {
+  const { camera, controls } = state;
+  controls.target.set(tx, ty, tz);
+  camera.position.set(
+    tx + Math.sin(theta) * Math.cos(phi) * radius,
+    ty + Math.sin(phi) * radius,
+    tz + Math.cos(theta) * Math.cos(phi) * radius
+  );
+  controls.update();
+};
+window.__ready = false;
+
+/* ---------------------------------------------------------------- 启动 */
+function init() {
+  createScene();
+  createMaterials();
+  createLights();
+  createAirportGround();
+  createAirplane();
+  createEnvironment();
+  addEventListener('resize', onResize);
+  animate();
+  window.__three = THREE;
+  window.__scene = state.scene;
+  window.__plane = state.plane;
+  window.__camera = state.camera;
+  window.__ready = true;
+}
+
+init();
+</script>
+</body>
+</html>
